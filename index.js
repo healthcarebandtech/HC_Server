@@ -13,7 +13,7 @@ app.use(express.json());
 // ==========================================
 // ROUTES
 // ==========================================
-app.get("/a", async (req, res) => {
+app.get("/abc", async (req, res) => {
   res.send("Server Running Healthy");
 });
 // 1. ADMIN: Add User
@@ -280,7 +280,7 @@ async function processAlert(alertObj) {
 
         // Notify Hospital
         if (nearestHospital.push_token) {
-          await sendPushNotification(
+          await sendPushNotificationHospital(
             nearestHospital.push_token,
             "EMERGENCY ASSIGNMENT",
             `Patient Nearby! Type: ${alertObj.type}`,
@@ -297,7 +297,34 @@ async function processAlert(alertObj) {
     }
   }
 }
+// --- NEW FUNCTION SPECIFICALLY FOR HOSPITAL APP (Channel: 'default') ---
+async function sendPushNotificationHospital(token, type, value, time) {
+  if (!Expo.isExpoPushToken(token)) return;
 
+  const messageBody = `EMERGENCY ASSIGNMENT! ${type} detected. Value: ${value}.`;
+
+  const messages = [
+    {
+      to: token,
+      sound: "default",
+      title: "🚑 NEW PATIENT ASSIGNMENT",
+      body: messageBody,
+      data: { type, value, time },
+      priority: "high",
+      channelId: "default", // <--- Hardcoded for Hospital App
+    },
+  ];
+
+  try {
+    let chunks = expo.chunkPushNotifications(messages);
+    for (let chunk of chunks) {
+      await expo.sendPushNotificationsAsync(chunk);
+    }
+    console.log("Hospital Notification sent!");
+  } catch (error) {
+    console.error("Hospital Notification Error:", error);
+  }
+}
 async function sendPushNotification(token, type, value, time) {
   if (!Expo.isExpoPushToken(token)) return;
 
